@@ -5,20 +5,34 @@ use axum::{
     http::StatusCode,
     routing::get,
 };
-use std::sync::Arc;
-use tokio::sync::Mutex;
+use color_eyre::eyre::eyre;
 
-async fn create_order(
-    State(state): State<AppState>,
-    Json(payload): Json<CreateOrder>,
-) -> (StatusCode, Json<Order>) {
+use crate::entity::{
+    CreateOrder,
+    Order,
+};
+
+mod entity;
+
+#[derive(Default, Debug, Clone)]
+pub struct App {
+    // db: sqlx::PgPool,
 }
 
-async fn get_orders(State(state): State<AppState>) -> Json<Vec<Order>> {}
+async fn create_order(
+    State(state): State<App>,
+    Json(payload): Json<CreateOrder>,
+) -> (StatusCode, Json<Order>) {
+    todo!()
+}
+
+async fn get_orders(State(state): State<App>) -> Json<Vec<Order>> {
+    todo!()
+}
 
 #[tokio::main]
-async fn main() {
-    let state: AppState = Arc::new(Mutex::new(Vec::new()));
+async fn main() -> color_eyre::Result<()> {
+    let state = App::default();
 
     let app = Router::new()
         .route("/orders", get(get_orders).post(create_order))
@@ -29,5 +43,5 @@ async fn main() {
         .unwrap();
 
     println!("Server running on http://127.0.0.1:3000");
-    axum::serve(listener, app).await.unwrap();
+    axum::serve(listener, app).await.map_err(|e| eyre!(e))
 }
