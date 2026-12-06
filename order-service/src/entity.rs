@@ -2,6 +2,7 @@ use serde::{
     Deserialize,
     Serialize,
 };
+use utoipa::ToSchema;
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Product {
@@ -10,13 +11,13 @@ pub struct Product {
     pub price: f64,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct Order {
     pub id: i32,
     pub cancelled: bool,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct OrderLine {
     pub id: i32,
     pub order: i32,
@@ -24,12 +25,12 @@ pub struct OrderLine {
     pub quantity: u32,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct CreateOrder {
     pub products: Vec<CreateOrderLine>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct CreateOrderLine {
     pub product: String,
     pub quantity: u32,

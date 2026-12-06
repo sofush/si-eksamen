@@ -12,3 +12,4 @@ uuid = { version = "^1", features = ["v4", "serde"] }
 sqlx = { version = "^0.9", features = ["postgres", "runtime-tokio"] }
 color-eyre = { version = "^0.6" }
 async-trait = { version = "^0.1" }
+utoipa = { version = "^6" }

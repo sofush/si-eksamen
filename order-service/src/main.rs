@@ -1,16 +1,19 @@
 use axum::{
     Router,
-    routing::get,
+    routing::post,
 };
 use color_eyre::eyre::eyre;
 use sqlx::postgres::PgPoolOptions;
 use std::sync::Arc;
 
-use crate::repository::{
-    OrderRepository,
-    PgOrderRepository,
-    PgProductRepository,
-    ProductRepository,
+use crate::{
+    crud::create_order,
+    repository::{
+        OrderRepository,
+        PgOrderRepository,
+        PgProductRepository,
+        ProductRepository,
+    },
 };
 
 mod crud;
@@ -42,7 +45,7 @@ async fn main() -> color_eyre::Result<()> {
     };
 
     let app = Router::new()
-        .route("/orders", get(get_orders).post(create_order))
+        .route("/orders", post(create_order))
         .with_state(state);
 
     let listener = tokio::net::TcpListener::bind("127.0.0.1:3000")
