@@ -2,21 +2,25 @@ use serde::{
     Deserialize,
     Serialize,
 };
-use uuid::Uuid;
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Product {
-    pub id: Uuid,
+    pub id: i32,
     pub name: String,
     pub price: f64,
 }
 
-pub type Order = Vec<OrderLine>;
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Order {
+    pub id: i32,
+    pub cancelled: bool,
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct OrderLine {
-    pub id: Uuid,
-    pub product: Uuid,
+    pub id: i32,
+    pub order: i32,
+    pub product: i32,
     pub quantity: u32,
 }
 

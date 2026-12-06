@@ -1,38 +1,45 @@
 use axum::{
-    Json,
     Router,
-    extract::State,
-    http::StatusCode,
     routing::get,
 };
 use color_eyre::eyre::eyre;
+use sqlx::postgres::PgPoolOptions;
+use std::sync::Arc;
 
-use crate::entity::{
-    CreateOrder,
-    Order,
+use crate::repository::{
+    OrderRepository,
+    PgOrderRepository,
+    PgProductRepository,
+    ProductRepository,
 };
 
+mod crud;
 mod entity;
+mod repository;
 
-#[derive(Default, Debug, Clone)]
+#[derive(Clone)]
 pub struct App {
-    // db: sqlx::PgPool,
-}
-
-async fn create_order(
-    State(state): State<App>,
-    Json(payload): Json<CreateOrder>,
-) -> (StatusCode, Json<Order>) {
-    todo!()
-}
-
-async fn get_orders(State(state): State<App>) -> Json<Vec<Order>> {
-    todo!()
+    order_repository: Arc<dyn OrderRepository>,
+    product_repository: Arc<dyn ProductRepository>,
 }
 
 #[tokio::main]
 async fn main() -> color_eyre::Result<()> {
-    let state = App::default();
+    let db_connection = std::env::var("DATABASE_URL")?;
+    let db_pool = PgPoolOptions::new()
+        .max_connections(5)
+        .connect(&db_connection)
+        .await?;
+
+    let order_repository: Arc<dyn OrderRepository> =
+        Arc::new(PgOrderRepository::new(db_pool.clone()));
+    let product_repository: Arc<dyn ProductRepository> =
+        Arc::new(PgProductRepository::new(db_pool));
+
+    let state = App {
+        order_repository,
+        product_repository,
+    };
 
     let app = Router::new()
         .route("/orders", get(get_orders).post(create_order))
