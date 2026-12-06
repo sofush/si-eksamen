@@ -1,0 +1,40 @@
+
+services:
+  order-service:
+    build:
+      context: .
+      dockerfile: ./order-service/Dockerfile
+    environment:
+      DATABASE_URL: postgres://order-service-db:order-service-db@postgres-order:5432/order-service-db
+      PORT: 8080
+    depends_on:
+      postgres-order:
+        condition: service_healthy
+    develop:
+      watch:
+        - action: rebuild
+          path: ./order-service
+          ignore:
+            - Dockerfile
+
+  postgres-order:
+    build:
+      context: .
+      dockerfile: ./postgres/order-service/Dockerfile
+    environment:
+      POSTGRES_DB: order-service-db
+      POSTGRES_USER: order-service-db
+      POSTGRES_PASSWORD: order-service-db
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U order-service-db -d order-service-db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    develop:
+      watch:
+        - action: rebuild
+          path: ./postgres/order-service
+          ignore:
+            - Dockerfile
