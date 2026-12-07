@@ -1,5 +1,6 @@
 use axum::{
     Router,
+    http::StatusCode,
     routing::{
         get,
         post,
@@ -37,6 +38,18 @@ pub struct App {
     product_repository: Arc<dyn ProductRepository>,
 }
 
+#[utoipa::path(
+    get,
+    path = "/health",
+    tag = "health",
+    responses(
+        (status = 200, description = "Service is healthy"),
+    ),
+)]
+async fn health() -> StatusCode {
+    StatusCode::OK
+}
+
 #[tokio::main]
 async fn main() -> color_eyre::Result<()> {
     tracing_subscriber::fmt()
@@ -69,12 +82,11 @@ async fn main() -> color_eyre::Result<()> {
             "/orders/{id}",
             get(read_order).patch(update_order).delete(delete_order),
         )
+        .route("/health", get(health))
         .layer(TraceLayer::new_for_http())
         .with_state(state);
 
-    let listener = tokio::net::TcpListener::bind("0.0.0.0:3000")
-        .await
-        .unwrap();
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
 
     info!("Server running on http://0.0.0.0:3000");
     axum::serve(listener, app).await.map_err(|e| eyre!(e))
