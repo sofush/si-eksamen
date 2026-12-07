@@ -39,6 +39,11 @@ pub struct OrderLine {
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
+pub struct UpdateOrder {
+    pub cancelled: bool,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct CreateOrder {
     pub products: Vec<CreateOrderLine>,
 }

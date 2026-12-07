@@ -15,7 +15,9 @@ use tracing_subscriber::EnvFilter;
 use crate::{
     crud::{
         create_order,
+        delete_order,
         read_order,
+        update_order,
     },
     repository::{
         OrderRepository,
@@ -63,7 +65,10 @@ async fn main() -> color_eyre::Result<()> {
 
     let app = Router::new()
         .route("/orders", post(create_order))
-        .route("/orders/{id}", get(read_order))
+        .route(
+            "/orders/{id}",
+            get(read_order).patch(update_order).delete(delete_order),
+        )
         .layer(TraceLayer::new_for_http())
         .with_state(state);
 

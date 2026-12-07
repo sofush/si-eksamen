@@ -41,10 +41,12 @@ impl OrderRepository for PgOrderRepository {
     }
 
     async fn get_by_id(&self, id: i32) -> sqlx::Result<DisplayOrder> {
-        let order = sqlx::query_as::<_, Order>("SELECT id, cancelled FROM orders WHERE id = $1")
-            .bind(id)
-            .fetch_one(&self.pool)
-            .await?;
+        let order = sqlx::query_as::<_, Order>(
+            "SELECT id, cancelled FROM orders WHERE id = $1",
+        )
+        .bind(id)
+        .fetch_one(&self.pool)
+        .await?;
 
         let order_lines = sqlx::query_as::<_, (i32, i32)>(
             "SELECT product_id, quantity FROM order_lines WHERE order_id = $1 ORDER BY id",

@@ -7,7 +7,6 @@ use axum::{
     http::StatusCode,
     response::IntoResponse,
 };
-use serde_json::json;
 use utoipa::ToSchema;
 
 use crate::{
@@ -16,6 +15,7 @@ use crate::{
         CreateOrder,
         DisplayOrder,
         Order,
+        UpdateOrder,
     },
 };
 
@@ -104,6 +104,102 @@ pub async fn read_order(
             let status_code = handle_db_error(e);
             let json = Json(ErrorResponse {
                 error: "could not find order".to_string(),
+            });
+            (status_code, json).into_response()
+        }
+    }
+}
+
+#[utoipa::path(
+    patch,
+    path = "/orders/{id}",
+    tag = "orders",
+    params(
+        ("id" = i32, Path, description = "Order ID")
+    ),
+    request_body = UpdateOrder,
+    responses(
+        (
+            status = 200,
+            description = "Order updated successfully",
+            body = Order
+        ),
+        (
+            status = 404,
+            description = "Order not found",
+            body = ErrorResponse
+        ),
+        (
+            status = 500,
+            description = "Internal server error",
+            body = ErrorResponse
+        ),
+    ),
+)]
+pub async fn update_order(
+    State(state): State<App>,
+    Path(order_id): Path<i32>,
+    Json(update): Json<UpdateOrder>,
+) -> impl IntoResponse {
+    let res = state
+        .order_repository
+        .update_order(order_id, update.cancelled)
+        .await;
+
+    match res {
+        Ok(order) => (StatusCode::OK, Json(order)).into_response(),
+        Err(e) => {
+            let status_code = handle_db_error(e);
+            let json = Json(ErrorResponse {
+                error: "could not update order".to_string(),
+            });
+            (status_code, json).into_response()
+        }
+    }
+}
+
+#[utoipa::path(
+    delete,
+    path = "/orders/{id}",
+    tag = "orders",
+    params(
+        ("id" = i32, Path, description = "Order ID")
+    ),
+    responses(
+        (
+            status = 204,
+            description = "Order deleted successfully"
+        ),
+        (
+            status = 404,
+            description = "Order not found",
+            body = ErrorResponse
+        ),
+        (
+            status = 500,
+            description = "Internal server error",
+            body = ErrorResponse
+        ),
+    ),
+)]
+pub async fn delete_order(
+    State(state): State<App>,
+    Path(order_id): Path<i32>,
+) -> impl IntoResponse {
+    let res = state.order_repository.delete(order_id).await;
+
+    match res {
+        Ok(true) => StatusCode::NO_CONTENT.into_response(),
+        Ok(false) => {
+            let json = Json(ErrorResponse {
+                error: "could not find order".to_string(),
+            });
+            (StatusCode::NOT_FOUND, json).into_response()
+        }
+        Err(e) => {
+            let status_code = handle_db_error(e);
+            let json = Json(ErrorResponse {
+                error: "could not delete order".to_string(),
             });
             (status_code, json).into_response()
         }
