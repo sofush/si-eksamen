@@ -32,8 +32,8 @@ pub struct Order {
 
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct OrderLine {
-    pub id: i32,
     pub order: i32,
+    pub index: i32,
     pub product: i32,
     pub quantity: u32,
 }
