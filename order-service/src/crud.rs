@@ -2,6 +2,7 @@ use axum::{
     Json,
     extract::{
         Path,
+        Query,
         State,
     },
     http::StatusCode,
@@ -15,6 +16,8 @@ use crate::{
         CreateOrder,
         DisplayOrder,
         Order,
+        Product,
+        ProductQuery,
         UpdateOrder,
     },
 };
@@ -200,6 +203,103 @@ pub async fn delete_order(
             let status_code = handle_db_error(e);
             let json = Json(ErrorResponse {
                 error: "could not delete order".to_string(),
+            });
+            (status_code, json).into_response()
+        }
+    }
+}
+
+#[utoipa::path(
+    get,
+    path = "/products/{id}",
+    tag = "products",
+    params(
+        ("id" = i32, Path, description = "Product ID")
+    ),
+    responses(
+        (
+            status = 200,
+            description = "Product retrieved successfully",
+            body = Product
+        ),
+        (
+            status = 404,
+            description = "Product not found",
+            body = ErrorResponse
+        ),
+        (
+            status = 500,
+            description = "Internal server error",
+            body = ErrorResponse
+        ),
+    ),
+)]
+pub async fn read_product(
+    State(state): State<App>,
+    Path(product_id): Path<i32>,
+) -> impl IntoResponse {
+    let res = state.product_repository.get_by_id(product_id).await;
+
+    match res {
+        Ok(product) => (StatusCode::OK, Json(product)).into_response(),
+        Err(e) => {
+            let status_code = handle_db_error(e);
+            let json = Json(ErrorResponse {
+                error: "could not find product".to_string(),
+            });
+            (status_code, json).into_response()
+        }
+    }
+}
+
+#[utoipa::path(
+    get,
+    path = "/products",
+    tag = "products",
+    params(
+        ("from" = Option<i32>, Query, description = "First product id to include (default 0)"),
+        ("limit" = Option<i32>, Query, description = "Maximum products to return (default 10)"),
+    ),
+    responses(
+        (
+            status = 200,
+            description = "Products retrieved successfully",
+            body = Vec<Product>
+        ),
+        (
+            status = 400,
+            description = "Invalid query parameters",
+            body = ErrorResponse
+        ),
+        (
+            status = 500,
+            description = "Internal server error",
+            body = ErrorResponse
+        ),
+    ),
+)]
+pub async fn read_products(
+    State(state): State<App>,
+    Query(query): Query<ProductQuery>,
+) -> impl IntoResponse {
+    let from = query.from.unwrap_or(0);
+    let limit = query.limit.unwrap_or(10);
+
+    if from < 0 || limit < 0 {
+        let json = Json(ErrorResponse {
+            error: "from and limit must be non-negative".to_string(),
+        });
+        return (StatusCode::BAD_REQUEST, json).into_response();
+    }
+
+    let res = state.product_repository.get_many(from, limit).await;
+
+    match res {
+        Ok(products) => (StatusCode::OK, Json(products)).into_response(),
+        Err(e) => {
+            let status_code = handle_db_error(e);
+            let json = Json(ErrorResponse {
+                error: "could not list products".to_string(),
             });
             (status_code, json).into_response()
         }

@@ -20,6 +20,8 @@ use crate::{
         create_order,
         delete_order,
         read_order,
+        read_product,
+        read_products,
         update_order,
     },
     repository::{
@@ -59,10 +61,13 @@ async fn health() -> StatusCode {
         crud::create_order,
         crud::delete_order,
         crud::read_order,
+        crud::read_product,
+        crud::read_products,
         crud::update_order,
     ),
     tags(
         (name = "orders", description = "Order management endpoints"),
+        (name = "products", description = "Product catalog endpoints"),
         (name = "health", description = "Health check endpoint"),
     ),
 )]
@@ -104,6 +109,8 @@ async fn main() -> color_eyre::Result<()> {
             "/orders/{id}",
             get(read_order).patch(update_order).delete(delete_order),
         )
+        .route("/products", get(read_products))
+        .route("/products/{id}", get(read_product))
         .route("/health", get(health))
         .layer(TraceLayer::new_for_http())
         .with_state(state);

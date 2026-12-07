@@ -129,7 +129,10 @@ impl OrderRepository for PgOrderRepository {
 #[async_trait]
 impl ProductRepository for PgProductRepository {
     async fn get_by_id(&self, id: i32) -> sqlx::Result<Product> {
-        todo!()
+        sqlx::query_as::<_, Product>("SELECT id, name, price FROM products WHERE id = $1")
+            .bind(id)
+            .fetch_one(&self.pool)
+            .await
     }
 
     async fn get_many(
@@ -137,6 +140,12 @@ impl ProductRepository for PgProductRepository {
         from_id: i32,
         limit: i32,
     ) -> sqlx::Result<Vec<Product>> {
-        todo!()
+        sqlx::query_as::<_, Product>(
+            "SELECT id, name, price FROM products WHERE id >= $1 ORDER BY id LIMIT $2",
+        )
+        .bind(from_id)
+        .bind(i64::from(limit))
+        .fetch_all(&self.pool)
+        .await
     }
 }
