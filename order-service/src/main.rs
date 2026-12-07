@@ -12,6 +12,8 @@ use std::sync::Arc;
 use tower_http::trace::TraceLayer;
 use tracing::info;
 use tracing_subscriber::EnvFilter;
+use utoipa::OpenApi;
+use utoipa_swagger_ui::SwaggerUi;
 
 use crate::{
     crud::{
@@ -50,6 +52,22 @@ async fn health() -> StatusCode {
     StatusCode::OK
 }
 
+#[derive(OpenApi)]
+#[openapi(
+    paths(
+        health,
+        crud::create_order,
+        crud::delete_order,
+        crud::read_order,
+        crud::update_order,
+    ),
+    tags(
+        (name = "orders", description = "Order management endpoints"),
+        (name = "health", description = "Health check endpoint"),
+    ),
+)]
+struct ApiDoc;
+
 #[tokio::main]
 async fn main() -> color_eyre::Result<()> {
     tracing_subscriber::fmt()
@@ -77,6 +95,10 @@ async fn main() -> color_eyre::Result<()> {
     };
 
     let app = Router::new()
+        .merge(
+            SwaggerUi::new("/swagger-ui")
+                .url("/api-docs/openapi.json", ApiDoc::openapi()),
+        )
         .route("/orders", post(create_order))
         .route(
             "/orders/{id}",
