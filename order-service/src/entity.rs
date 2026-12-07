@@ -11,14 +11,14 @@ pub struct Product {
     pub price: f64,
 }
 
-#[derive(Debug, Clone, Deserialize, ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct DisplayOrder {
     pub id: i32,
     pub cancelled: bool,
     pub order_lines: Vec<DisplayOrderLine>,
 }
 
-#[derive(Debug, Clone, Deserialize, ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct DisplayOrderLine {
     pub product: i32,
     pub quantity: u32,

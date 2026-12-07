@@ -7,6 +7,7 @@ pub use postgres::PgProductRepository;
 
 use crate::entity::{
     CreateOrder,
+    DisplayOrder,
     Order,
 };
 
@@ -14,7 +15,7 @@ use crate::entity::{
 pub trait OrderRepository: Send + Sync {
     async fn create(&self, order: CreateOrder) -> sqlx::Result<Order>;
 
-    async fn get_by_id(&self, id: i32) -> sqlx::Result<Order>;
+    async fn get_by_id(&self, id: i32) -> sqlx::Result<DisplayOrder>;
 
     async fn get_many(
         &self,

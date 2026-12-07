@@ -14,6 +14,7 @@ use crate::{
     App,
     entity::{
         CreateOrder,
+        DisplayOrder,
         Order,
     },
 };
@@ -77,7 +78,7 @@ pub async fn create_order(
         (
             status = 200,
             description = "Order retrieved successfully",
-            body = Order
+            body = DisplayOrder
         ),
         (
             status = 404,

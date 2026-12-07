@@ -3,6 +3,8 @@ use async_trait::async_trait;
 use crate::{
     entity::{
         CreateOrder,
+        DisplayOrder,
+        DisplayOrderLine,
         Order,
     },
     repository::{
@@ -37,11 +39,30 @@ impl OrderRepository for PgOrderRepository {
         todo!()
     }
 
-    async fn get_by_id(&self, id: i32) -> sqlx::Result<Order> {
-        sqlx::query_as::<_, Order>("SELECT id, cancelled FROM orders WHERE id = $1")
+    async fn get_by_id(&self, id: i32) -> sqlx::Result<DisplayOrder> {
+        let order = sqlx::query_as::<_, Order>("SELECT id, cancelled FROM orders WHERE id = $1")
             .bind(id)
             .fetch_one(&self.pool)
-            .await
+            .await?;
+
+        let order_lines = sqlx::query_as::<_, (i32, i32)>(
+            "SELECT product_id, quantity FROM order_lines WHERE order_id = $1 ORDER BY id",
+        )
+        .bind(id)
+        .fetch_all(&self.pool)
+        .await?
+        .into_iter()
+        .map(|(product, quantity)| DisplayOrderLine {
+            product,
+            quantity: quantity as u32,
+        })
+        .collect();
+
+        Ok(DisplayOrder {
+            id: order.id,
+            cancelled: order.cancelled,
+            order_lines,
+        })
     }
 
     async fn get_many(
