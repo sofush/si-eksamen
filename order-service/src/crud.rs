@@ -98,11 +98,13 @@ pub async fn read_order(
     let res = state.order_repository.get_by_id(order_id).await;
 
     match res {
-        Ok(order) => (StatusCode::OK, Json(json!(order))),
+        Ok(order) => (StatusCode::OK, Json(order)).into_response(),
         Err(e) => {
-            let json = json!({ "error": "could not find order" });
-            let code = handle_db_error(e);
-            (code, Json(json))
+            let status_code = handle_db_error(e);
+            let json = Json(ErrorResponse {
+                error: "could not find order".to_string(),
+            });
+            (status_code, json).into_response()
         }
     }
 }
