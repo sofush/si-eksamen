@@ -4,8 +4,9 @@ CREATE TABLE orders (
 );
 
 CREATE TABLE order_lines (
-    id SERIAL PRIMARY KEY,
     order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    "index" INTEGER NOT NULL,
     product_id INTEGER NOT NULL REFERENCES products(id),
-    quantity INTEGER NOT NULL CHECK (quantity > 0)
+    quantity INTEGER NOT NULL CHECK (quantity > 0),
+    PRIMARY KEY (order_id, "index")
 );

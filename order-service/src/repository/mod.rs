@@ -14,7 +14,7 @@ use crate::entity::{
 
 #[async_trait]
 pub trait OrderRepository: Send + Sync {
-    async fn create(&self, order: CreateOrder) -> sqlx::Result<Order>;
+    async fn create(&self, order: CreateOrder) -> sqlx::Result<DisplayOrder>;
 
     async fn get_by_id(&self, id: i32) -> sqlx::Result<DisplayOrder>;
 

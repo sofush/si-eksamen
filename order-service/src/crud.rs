@@ -35,7 +35,7 @@ struct ErrorResponse {
         (
             status = 201,
             description = "Order created successfully",
-            body = Order
+            body = DisplayOrder
         ),
         (
             status = 400,
@@ -218,6 +218,12 @@ fn handle_db_error(error: sqlx::Error) -> StatusCode {
             eprintln!("Database error: {}", db_err);
             eprintln!("Error code: {:?}", db_err.code());
             eprintln!("Constraint: {:?}", db_err.constraint());
+
+            if let Some(code) = db_err.code() {
+                if code.starts_with("22") || code.starts_with("23") {
+                    return StatusCode::BAD_REQUEST;
+                }
+            }
         }
         Error::PoolTimedOut => {
             eprintln!("Timed out waiting for a connection");

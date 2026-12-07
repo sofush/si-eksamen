@@ -50,6 +50,6 @@ pub struct CreateOrder {
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct CreateOrderLine {
-    pub product: String,
+    pub product: i32,
     pub quantity: u32,
 }

@@ -36,8 +36,42 @@ impl PgProductRepository {
 
 #[async_trait]
 impl OrderRepository for PgOrderRepository {
-    async fn create(&self, order: CreateOrder) -> sqlx::Result<Order> {
-        todo!()
+    async fn create(&self, order: CreateOrder) -> sqlx::Result<DisplayOrder> {
+        let mut tx = self.pool.begin().await?;
+
+        let created = sqlx::query_as::<_, Order>(
+            "INSERT INTO orders DEFAULT VALUES RETURNING id, cancelled",
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+
+        let mut order_lines = Vec::with_capacity(order.products.len());
+
+        for (i, line) in order.products.into_iter().enumerate() {
+            sqlx::query(
+                "INSERT INTO order_lines (order_id, \"index\", product_id, quantity) \
+                 VALUES ($1, $2, $3, $4)",
+            )
+            .bind(created.id)
+            .bind(i as i32 + 1)
+            .bind(line.product)
+            .bind(line.quantity as i32)
+            .execute(&mut *tx)
+            .await?;
+
+            order_lines.push(DisplayOrderLine {
+                product: line.product,
+                quantity: line.quantity,
+            });
+        }
+
+        tx.commit().await?;
+
+        Ok(DisplayOrder {
+            id: created.id,
+            cancelled: created.cancelled,
+            order_lines,
+        })
     }
 
     async fn get_by_id(&self, id: i32) -> sqlx::Result<DisplayOrder> {
@@ -49,7 +83,7 @@ impl OrderRepository for PgOrderRepository {
         .await?;
 
         let order_lines = sqlx::query_as::<_, (i32, i32)>(
-            "SELECT product_id, quantity FROM order_lines WHERE order_id = $1 ORDER BY id",
+            "SELECT product_id, quantity FROM order_lines WHERE order_id = $1 ORDER BY \"index\"",
         )
         .bind(id)
         .fetch_all(&self.pool)
