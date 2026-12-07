@@ -30,14 +30,6 @@ pub struct Order {
     pub cancelled: bool,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
-pub struct OrderLine {
-    pub order: i32,
-    pub index: i32,
-    pub product: i32,
-    pub quantity: u32,
-}
-
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct UpdateOrder {
     pub cancelled: bool,
