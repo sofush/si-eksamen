@@ -1,15 +1,20 @@
 use axum::{
     Json,
-    extract::State,
+    extract::{
+        Path,
+        State,
+    },
     http::StatusCode,
     response::IntoResponse,
 };
+use serde_json::json;
 use utoipa::ToSchema;
 
 use crate::{
     App,
     entity::{
         CreateOrder,
+        DisplayOrder,
         Order,
     },
 };
@@ -58,6 +63,48 @@ pub async fn create_order(
                 error: "could not create order".to_string(),
             });
             (status_code, json).into_response()
+        }
+    }
+}
+
+#[utoipa::path(
+    get,
+    path = "/orders/{id}",
+    tag = "orders",
+    request_body = DisplayOrder,
+    params(
+        ("order_id" = i32, Path, description = "Order ID")
+    ),
+    responses(
+        (
+            status = 200,
+            description = "Order retrieved successfully",
+            body = Order
+        ),
+        (
+            status = 404,
+            description = "Order not found",
+            body = ErrorResponse
+        ),
+        (
+            status = 500,
+            description = "Internal server error",
+            body = ErrorResponse
+        ),
+    ),
+)]
+pub async fn read_order(
+    State(state): State<App>,
+    Path(order_id): Path<i32>,
+) -> impl IntoResponse {
+    let res = state.order_repository.get_by_id(order_id).await;
+
+    match res {
+        Ok(order) => (StatusCode::OK, Json(json!(order))),
+        Err(e) => {
+            let json = json!({ "error": "could not find order" });
+            let code = handle_db_error(e);
+            (code, Json(json))
         }
     }
 }

@@ -1,13 +1,22 @@
 use axum::{
     Router,
-    routing::post,
+    routing::{
+        get,
+        post,
+    },
 };
 use color_eyre::eyre::eyre;
 use sqlx::postgres::PgPoolOptions;
 use std::sync::Arc;
+use tower_http::trace::TraceLayer;
+use tracing::info;
+use tracing_subscriber::EnvFilter;
 
 use crate::{
-    crud::create_order,
+    crud::{
+        create_order,
+        read_order,
+    },
     repository::{
         OrderRepository,
         PgOrderRepository,
@@ -28,6 +37,14 @@ pub struct App {
 
 #[tokio::main]
 async fn main() -> color_eyre::Result<()> {
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            EnvFilter::try_from_default_env()
+                .or_else(|_| EnvFilter::try_new("order_service=trace"))
+                .unwrap(),
+        )
+        .init();
+
     let db_connection = std::env::var("DATABASE_URL")?;
     let db_pool = PgPoolOptions::new()
         .max_connections(5)
@@ -46,12 +63,14 @@ async fn main() -> color_eyre::Result<()> {
 
     let app = Router::new()
         .route("/orders", post(create_order))
+        .route("/orders/{id}", get(read_order))
+        .layer(TraceLayer::new_for_http())
         .with_state(state);
 
     let listener = tokio::net::TcpListener::bind("127.0.0.1:3000")
         .await
         .unwrap();
 
-    println!("Server running on http://127.0.0.1:3000");
+    info!("Server running on http://127.0.0.1:3000");
     axum::serve(listener, app).await.map_err(|e| eyre!(e))
 }
