@@ -24,7 +24,7 @@ pub struct DisplayOrderLine {
     pub quantity: u32,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema, sqlx::FromRow)]
 pub struct Order {
     pub id: i32,
     pub cancelled: bool,
