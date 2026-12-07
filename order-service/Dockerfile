@@ -22,5 +22,5 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=builder /repo/target/release/order-service /usr/local/bin/order-service
-EXPOSE 8080
+EXPOSE 3000
 CMD ["order-service"]

@@ -14,7 +14,6 @@ use crate::{
     App,
     entity::{
         CreateOrder,
-        DisplayOrder,
         Order,
     },
 };
@@ -71,9 +70,8 @@ pub async fn create_order(
     get,
     path = "/orders/{id}",
     tag = "orders",
-    request_body = DisplayOrder,
     params(
-        ("order_id" = i32, Path, description = "Order ID")
+        ("id" = i32, Path, description = "Order ID")
     ),
     responses(
         (
