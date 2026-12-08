@@ -31,7 +31,7 @@ struct ErrorResponse {
 
 #[utoipa::path(
     post,
-    path = "/orders",
+    path = "/api/orders",
     tag = "orders",
     request_body = CreateOrder,
     responses(
@@ -72,7 +72,7 @@ pub async fn create_order(
 
 #[utoipa::path(
     get,
-    path = "/orders/{id}",
+    path = "/api/orders/{id}",
     tag = "orders",
     params(
         ("id" = i32, Path, description = "Order ID")
@@ -115,7 +115,7 @@ pub async fn read_order(
 
 #[utoipa::path(
     patch,
-    path = "/orders/{id}",
+    path = "/api/orders/{id}",
     tag = "orders",
     params(
         ("id" = i32, Path, description = "Order ID")
@@ -163,7 +163,7 @@ pub async fn update_order(
 
 #[utoipa::path(
     delete,
-    path = "/orders/{id}",
+    path = "/api/orders/{id}",
     tag = "orders",
     params(
         ("id" = i32, Path, description = "Order ID")
@@ -211,7 +211,7 @@ pub async fn delete_order(
 
 #[utoipa::path(
     get,
-    path = "/products/{id}",
+    path = "/api/products/{id}",
     tag = "products",
     params(
         ("id" = i32, Path, description = "Product ID")
@@ -254,7 +254,7 @@ pub async fn read_product(
 
 #[utoipa::path(
     get,
-    path = "/products",
+    path = "/api/products",
     tag = "products",
     params(
         ("from" = Option<i32>, Query, description = "First product id to include (default 0)"),

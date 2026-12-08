@@ -44,7 +44,7 @@ pub struct App {
 
 #[utoipa::path(
     get,
-    path = "/health",
+    path = "/health/orders",
     tag = "health",
     responses(
         (status = 200, description = "Service is healthy"),
