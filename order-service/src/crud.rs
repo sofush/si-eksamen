@@ -319,10 +319,10 @@ fn handle_db_error(error: sqlx::Error) -> StatusCode {
             eprintln!("Error code: {:?}", db_err.code());
             eprintln!("Constraint: {:?}", db_err.constraint());
 
-            if let Some(code) = db_err.code() {
-                if code.starts_with("22") || code.starts_with("23") {
-                    return StatusCode::BAD_REQUEST;
-                }
+            if let Some(code) = db_err.code()
+                && (code.starts_with("22") || code.starts_with("23"))
+            {
+                return StatusCode::BAD_REQUEST;
             }
         }
         Error::PoolTimedOut => {
