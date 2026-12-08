@@ -8,6 +8,8 @@ services:
     depends_on:
       postgres-order:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
     develop:
       watch:
         - action: rebuild

@@ -1,0 +1,18 @@
+use serde::{
+    Deserialize,
+    Serialize,
+};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "event", rename_all = "snake_case")]
+pub enum OrderEvent {
+    OrderPlaced { order_id: i32 },
+}
+
+impl OrderEvent {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::OrderPlaced { .. } => "order_placed",
+        }
+    }
+}

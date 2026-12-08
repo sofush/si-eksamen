@@ -30,16 +30,19 @@ use crate::{
         PgProductRepository,
         ProductRepository,
     },
+    signal::MessageBroker,
 };
 
 mod crud;
 mod entity;
 mod repository;
+mod signal;
 
 #[derive(Clone)]
 pub struct App {
     order_repository: Arc<dyn OrderRepository>,
     product_repository: Arc<dyn ProductRepository>,
+    signal: Arc<MessageBroker>,
 }
 
 #[utoipa::path(
@@ -94,9 +97,12 @@ async fn main() -> color_eyre::Result<()> {
     let product_repository: Arc<dyn ProductRepository> =
         Arc::new(PgProductRepository::new(db_pool));
 
+    let signal = Arc::new(signal::try_connect().await?);
+
     let state = App {
         order_repository,
         product_repository,
+        signal,
     };
 
     let app = Router::new()

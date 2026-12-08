@@ -20,6 +20,7 @@ use crate::{
         ProductQuery,
         UpdateOrder,
     },
+    signal::OrderEvent,
 };
 
 use serde::Serialize;
@@ -59,7 +60,25 @@ pub async fn create_order(
     let res = state.order_repository.create(new_order).await;
 
     match res {
-        Ok(order) => (StatusCode::CREATED, Json(order)).into_response(),
+        Ok(order) => {
+            let event = OrderEvent::OrderPlaced { order_id: order.id };
+
+            if let Err(error) = state.signal.publish(&event).await {
+                tracing::error!(
+                    order_id = order.id,
+                    %error,
+                    "order was created but the OrderPlaced event could not be published"
+                );
+
+                let json = Json(ErrorResponse {
+                    error: "could not publish order event".to_string(),
+                });
+                return (StatusCode::INTERNAL_SERVER_ERROR, json)
+                    .into_response();
+            }
+
+            (StatusCode::CREATED, Json(order)).into_response()
+        }
         Err(e) => {
             let status_code = handle_db_error(e);
             let json = Json(ErrorResponse {
