@@ -78,7 +78,7 @@ async fn main() -> color_eyre::Result<()> {
     tracing_subscriber::fmt()
         .with_env_filter(
             EnvFilter::try_from_default_env()
-                .or_else(|_| EnvFilter::try_new("order_service=trace"))
+                .or_else(|_| EnvFilter::try_new("order_service=trace,tower_http=trace"))
                 .unwrap(),
         )
         .init();
