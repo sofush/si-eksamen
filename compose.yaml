@@ -7,6 +7,7 @@ services:
       DATABASE_URL: postgres://order-service-db:order-service-db@postgres-order:5432/order-service-db
       OUTBOX_ENABLED: ${OUTBOX_ENABLED:-false}
       SKIP_EVENTS: ${SKIP_EVENTS:-false}
+      RABBITMQ_STREAM: rabbitmq-order-stream
     depends_on:
       postgres-order:
         condition: service_healthy
@@ -64,6 +65,8 @@ services:
       RABBITMQ_DEFAULT_VHOST: /
     tmpfs:
       - /var/lib/rabbitmq
+    ports:
+      - "5552:5552"
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 5s

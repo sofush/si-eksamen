@@ -26,3 +26,14 @@ tasks:
     cmds:
       - docker compose exec postgres-order psql -U order-service-db -d order-service-db -c 'select * from outbox;'
 
+  stream:
+    desc: Follow the RabbitMQ stream of order events
+    cmds:
+      - >-
+        plumber read rabbit-streams
+        --dsn="rabbitmq-stream://rabbitmq:rabbitmq@localhost:5552"
+        --stream="rabbitmq-order-stream"
+        --declare-stream
+        --declare-stream-size="50mb"
+        -f
+
