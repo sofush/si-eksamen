@@ -21,3 +21,8 @@ tasks:
     cmds:
       - docker compose watch
 
+  outbox:
+    desc: Fetch rows from the outbox
+    cmds:
+      - docker compose exec postgres-order psql -U order-service-db -d order-service-db -c 'select * from outbox;'
+
