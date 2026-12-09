@@ -16,6 +16,11 @@ use crate::entity::{
 pub trait OrderRepository: Send + Sync {
     async fn create(&self, order: CreateOrder) -> sqlx::Result<DisplayOrder>;
 
+    async fn create_with_outbox(
+        &self,
+        order: CreateOrder,
+    ) -> sqlx::Result<DisplayOrder>;
+
     async fn get_by_id(&self, id: i32) -> sqlx::Result<DisplayOrder>;
 
     async fn update_order(

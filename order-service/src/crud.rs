@@ -57,30 +57,82 @@ pub async fn create_order(
     State(state): State<App>,
     Json(new_order): Json<CreateOrder>,
 ) -> impl IntoResponse {
-    let res = state.order_repository.create(new_order).await;
+    let flags = state.features.snapshot();
+    let line_count = new_order.products.len();
+
+    tracing::info!(
+        outbox = flags.outbox,
+        skip_events = flags.skip_events,
+        line_count,
+        "creating order"
+    );
+
+    let res = if flags.outbox {
+        state.order_repository.create_with_outbox(new_order).await
+    } else {
+        state.order_repository.create(new_order).await
+    };
 
     match res {
         Ok(order) => {
             let event = OrderEvent::OrderPlaced { order_id: order.id };
 
-            if let Err(error) = state.signal.publish(&event).await {
-                tracing::error!(
+            if flags.outbox {
+                tracing::info!(
                     order_id = order.id,
-                    %error,
-                    "order was created but the OrderPlaced event could not be published"
+                    "order and OrderPlaced event committed transactionally to the outbox"
                 );
+            }
 
-                let json = Json(ErrorResponse {
-                    error: "could not publish order event".to_string(),
-                });
-                return (StatusCode::INTERNAL_SERVER_ERROR, json)
-                    .into_response();
+            if flags.skip_events {
+                tracing::warn!(
+                    order_id = order.id,
+                    outbox = flags.outbox,
+                    "SKIP_EVENTS feature flag is enabled: OrderPlaced event intentionally not published to message queue"
+                );
+            }
+
+            let publish_directly = !flags.outbox && !flags.skip_events;
+
+            if publish_directly {
+                match state.signal.publish(&event).await {
+                    Ok(()) => {
+                        tracing::info!(
+                            order_id = order.id,
+                            "OrderPlaced event published to message queue"
+                        );
+                    }
+                    Err(error) => {
+                        tracing::error!(
+                            order_id = order.id,
+                            %error,
+                            "order committed to database but OrderPlaced event publication failed"
+                        );
+
+                        let json = Json(ErrorResponse {
+                            error: "could not publish order event".to_string(),
+                        });
+                        return (StatusCode::INTERNAL_SERVER_ERROR, json)
+                            .into_response();
+                    }
+                }
+            } else if flags.outbox && !flags.skip_events {
+                tracing::info!(
+                    order_id = order.id,
+                    "outbox-only mode: no event was published to message queue"
+                );
             }
 
             (StatusCode::CREATED, Json(order)).into_response()
         }
-        Err(e) => {
-            let status_code = handle_db_error(e);
+        Err(error) => {
+            tracing::error!(
+                %error,
+                outbox = flags.outbox,
+                "order transaction failed and was rolled back"
+            );
+
+            let status_code = handle_db_error(error);
             let json = Json(ErrorResponse {
                 error: "could not create order".to_string(),
             });

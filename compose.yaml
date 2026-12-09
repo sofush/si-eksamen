@@ -5,6 +5,8 @@ services:
       dockerfile: ./order-service/Dockerfile
     environment:
       DATABASE_URL: postgres://order-service-db:order-service-db@postgres-order:5432/order-service-db
+      OUTBOX_ENABLED: ${OUTBOX_ENABLED:-false}
+      SKIP_EVENTS: ${SKIP_EVENTS:-false}
     depends_on:
       postgres-order:
         condition: service_healthy

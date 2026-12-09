@@ -35,6 +35,8 @@ use crate::{
 
 mod crud;
 mod entity;
+mod flags;
+mod outbox;
 mod repository;
 mod signal;
 
@@ -43,6 +45,7 @@ pub struct App {
     order_repository: Arc<dyn OrderRepository>,
     product_repository: Arc<dyn ProductRepository>,
     signal: Arc<MessageBroker>,
+    features: flags::FeatureFlags,
 }
 
 #[utoipa::path(
@@ -67,10 +70,13 @@ async fn health() -> StatusCode {
         crud::read_product,
         crud::read_products,
         crud::update_order,
+        flags::get_features,
+        flags::update_features,
     ),
     tags(
         (name = "orders", description = "Order management endpoints"),
         (name = "products", description = "Product catalog endpoints"),
+        (name = "features", description = "Runtime feature flag endpoints"),
         (name = "health", description = "Health check endpoint"),
     ),
 )]
@@ -81,7 +87,9 @@ async fn main() -> color_eyre::Result<()> {
     tracing_subscriber::fmt()
         .with_env_filter(
             EnvFilter::try_from_default_env()
-                .or_else(|_| EnvFilter::try_new("order_service=trace,tower_http=trace"))
+                .or_else(|_| {
+                    EnvFilter::try_new("order_service=trace,tower_http=trace")
+                })
                 .unwrap(),
         )
         .init();
@@ -98,11 +106,18 @@ async fn main() -> color_eyre::Result<()> {
         Arc::new(PgProductRepository::new(db_pool));
 
     let signal = Arc::new(signal::try_connect().await?);
+    let features = flags::FeatureFlags::from_env();
+
+    tracing::info!(
+        flags = ?features.snapshot(),
+        "runtime feature flags loaded"
+    );
 
     let state = App {
         order_repository,
         product_repository,
         signal,
+        features,
     };
 
     let app = Router::new()
@@ -117,6 +132,10 @@ async fn main() -> color_eyre::Result<()> {
         )
         .route("/products", get(read_products))
         .route("/products/{id}", get(read_product))
+        .route(
+            "/features",
+            get(flags::get_features).patch(flags::update_features),
+        )
         .route("/health", get(health))
         .layer(TraceLayer::new_for_http())
         .with_state(state);

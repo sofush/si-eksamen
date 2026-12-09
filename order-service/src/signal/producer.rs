@@ -13,7 +13,9 @@ use super::MessageBroker;
 
 pub async fn try_connect() -> color_eyre::Result<MessageBroker> {
     let environment = connect_environment().await?;
-    let producer = environment.producer().build(&stream()).await?;
+    let stream = stream();
+    let producer = environment.producer().build(&stream).await?;
+    tracing::info!(stream, "connected to RabbitMQ stream");
     Ok(MessageBroker::RabbitMQ { producer })
 }
 

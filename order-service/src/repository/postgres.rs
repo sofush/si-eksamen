@@ -8,10 +8,12 @@ use crate::{
         Order,
         Product,
     },
+    outbox,
     repository::{
         OrderRepository,
         ProductRepository,
     },
+    signal::OrderEvent,
 };
 
 pub struct PgOrderRepository {
@@ -22,21 +24,12 @@ impl PgOrderRepository {
     pub fn new(pool: sqlx::PgPool) -> Self {
         Self { pool }
     }
-}
 
-pub struct PgProductRepository {
-    pool: sqlx::PgPool,
-}
-
-impl PgProductRepository {
-    pub fn new(pool: sqlx::PgPool) -> Self {
-        Self { pool }
-    }
-}
-
-#[async_trait]
-impl OrderRepository for PgOrderRepository {
-    async fn create(&self, order: CreateOrder) -> sqlx::Result<DisplayOrder> {
+    async fn create_inner(
+        &self,
+        order: CreateOrder,
+        write_outbox: bool,
+    ) -> sqlx::Result<DisplayOrder> {
         let mut tx = self.pool.begin().await?;
 
         let created = sqlx::query_as::<_, Order>(
@@ -65,13 +58,52 @@ impl OrderRepository for PgOrderRepository {
             });
         }
 
+        let outbox_id = if write_outbox {
+            let event = OrderEvent::OrderPlaced {
+                order_id: created.id,
+            };
+            Some(outbox::insert(&mut tx, &event).await?)
+        } else {
+            None
+        };
+
         tx.commit().await?;
+
+        tracing::info!(
+            order_id = created.id,
+            ?outbox_id,
+            "order transaction committed"
+        );
 
         Ok(DisplayOrder {
             id: created.id,
             cancelled: created.cancelled,
             order_lines,
         })
+    }
+}
+
+pub struct PgProductRepository {
+    pool: sqlx::PgPool,
+}
+
+impl PgProductRepository {
+    pub fn new(pool: sqlx::PgPool) -> Self {
+        Self { pool }
+    }
+}
+
+#[async_trait]
+impl OrderRepository for PgOrderRepository {
+    async fn create(&self, order: CreateOrder) -> sqlx::Result<DisplayOrder> {
+        self.create_inner(order, false).await
+    }
+
+    async fn create_with_outbox(
+        &self,
+        order: CreateOrder,
+    ) -> sqlx::Result<DisplayOrder> {
+        self.create_inner(order, true).await
     }
 
     async fn get_by_id(&self, id: i32) -> sqlx::Result<DisplayOrder> {
@@ -129,10 +161,12 @@ impl OrderRepository for PgOrderRepository {
 #[async_trait]
 impl ProductRepository for PgProductRepository {
     async fn get_by_id(&self, id: i32) -> sqlx::Result<Product> {
-        sqlx::query_as::<_, Product>("SELECT id, name, price FROM products WHERE id = $1")
-            .bind(id)
-            .fetch_one(&self.pool)
-            .await
+        sqlx::query_as::<_, Product>(
+            "SELECT id, name, price FROM products WHERE id = $1",
+        )
+        .bind(id)
+        .fetch_one(&self.pool)
+        .await
     }
 
     async fn get_many(

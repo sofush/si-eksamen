@@ -10,9 +10,21 @@ pub enum OrderEvent {
 }
 
 impl OrderEvent {
-    pub fn name(&self) -> &'static str {
+    pub fn event_type(&self) -> &'static str {
         match self {
             Self::OrderPlaced { .. } => "order_placed",
+        }
+    }
+
+    pub fn aggregate_type(&self) -> &'static str {
+        match self {
+            Self::OrderPlaced { .. } => "order",
+        }
+    }
+
+    pub fn aggregate_id(&self) -> String {
+        match self {
+            Self::OrderPlaced { order_id } => order_id.to_string(),
         }
     }
 }

@@ -43,7 +43,7 @@ impl MessageBroker {
         if !confirmation.confirmed() {
             return Err(eyre!(
                 "order event {} was not confirmed by RabbitMQ: {:?}",
-                event.name(),
+                event.event_type(),
                 confirmation.status()
             ));
         }
