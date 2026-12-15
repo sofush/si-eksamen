@@ -12,19 +12,41 @@ pub async fn reserve_one(pool: &PgPool) -> sqlx::Result<bool> {
         return Ok(false);
     };
 
+    let reserved = reserve_order_in_tx(&mut tx, order_id).await?;
+
+    sqlx::query("UPDATE outbox SET resolved_at = NOW() WHERE id = $1")
+        .bind(outbox_id)
+        .execute(&mut *tx)
+        .await?;
+
+    tx.commit().await?;
+    Ok(reserved)
+}
+
+async fn reserve_order_in_tx(
+    tx: &mut Transaction<'_, Postgres>,
+    order_id: i32,
+) -> sqlx::Result<bool> {
     let cancelled: Option<bool> =
         sqlx::query_scalar("SELECT cancelled FROM orders WHERE id = $1")
             .bind(order_id)
-            .fetch_optional(&mut *tx)
+            .fetch_optional(&mut **tx)
             .await?;
 
     if cancelled.unwrap_or(true) {
-        sqlx::query("UPDATE outbox SET resolved_at = NOW() WHERE id = $1")
-            .bind(outbox_id)
-            .execute(&mut *tx)
-            .await?;
-        tx.commit().await?;
-        return Ok(true);
+        return Ok(false);
+    }
+
+    let reservation = sqlx::query(
+        "INSERT INTO reservations (order_id) VALUES ($1) \
+         ON CONFLICT (order_id) DO NOTHING",
+    )
+    .bind(order_id)
+    .execute(&mut **tx)
+    .await?;
+
+    if reservation.rows_affected() == 0 {
+        return Ok(false);
     }
 
     let lines = sqlx::query_as::<_, (i32, i32)>(
@@ -35,7 +57,7 @@ pub async fn reserve_one(pool: &PgPool) -> sqlx::Result<bool> {
         "#,
     )
     .bind(order_id)
-    .fetch_all(&mut *tx)
+    .fetch_all(&mut **tx)
     .await?;
 
     for (product_id, quantity) in lines {
@@ -46,7 +68,7 @@ pub async fn reserve_one(pool: &PgPool) -> sqlx::Result<bool> {
         )
         .bind(quantity)
         .bind(product_id)
-        .execute(&mut *tx)
+        .execute(&mut **tx)
         .await?;
 
         if result.rows_affected() != 1 {
@@ -56,12 +78,6 @@ pub async fn reserve_one(pool: &PgPool) -> sqlx::Result<bool> {
         }
     }
 
-    sqlx::query("UPDATE outbox SET resolved_at = NOW() WHERE id = $1")
-        .bind(outbox_id)
-        .execute(&mut *tx)
-        .await?;
-
-    tx.commit().await?;
     Ok(true)
 }
 
