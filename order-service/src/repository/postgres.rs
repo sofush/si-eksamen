@@ -13,7 +13,6 @@ use crate::{
         OrderRepository,
         ProductRepository,
     },
-    signal::OrderEvent,
 };
 
 pub struct PgOrderRepository {
@@ -59,10 +58,7 @@ impl PgOrderRepository {
         }
 
         let outbox_id = if write_outbox {
-            let event = OrderEvent::OrderPlaced {
-                order_id: created.id,
-            };
-            Some(outbox::insert(&mut tx, &event).await?)
+            Some(outbox::insert(&mut tx, created.id).await?)
         } else {
             None
         };

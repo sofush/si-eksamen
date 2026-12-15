@@ -80,7 +80,7 @@ pub async fn create_order(
             if flags.outbox {
                 tracing::info!(
                     order_id = order.id,
-                    "order and OrderPlaced event committed transactionally to the outbox"
+                    "order and reservation request committed transactionally to the outbox"
                 );
             }
 
@@ -119,7 +119,7 @@ pub async fn create_order(
             } else if flags.outbox && !flags.skip_events {
                 tracing::info!(
                     order_id = order.id,
-                    "outbox-only mode: no event was published to message queue"
+                    "outbox-only mode: reservation worker will process the outbox row"
                 );
             }
 

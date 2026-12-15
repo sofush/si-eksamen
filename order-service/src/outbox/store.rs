@@ -3,26 +3,18 @@ use sqlx::{
     Transaction,
 };
 
-use crate::signal::OrderEvent;
-
 pub async fn insert(
     transaction: &mut Transaction<'_, Postgres>,
-    event: &OrderEvent,
+    order_id: i32,
 ) -> sqlx::Result<i64> {
-    let payload = serde_json::to_string(event)
-        .map_err(|error| sqlx::Error::Encode(Box::new(error)))?;
-
     let (id,) = sqlx::query_as::<_, (i64,)>(
         r#"
-        INSERT INTO outbox (aggregate_type, aggregate_id, event_type, payload)
-        VALUES ($1, $2, $3, $4::jsonb)
+        INSERT INTO outbox (order_id)
+        VALUES ($1)
         RETURNING id
         "#,
     )
-    .bind(event.aggregate_type())
-    .bind(event.aggregate_id())
-    .bind(event.event_type())
-    .bind(payload)
+    .bind(order_id)
     .fetch_one(&mut **transaction)
     .await?;
 
