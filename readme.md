@@ -2,13 +2,13 @@
 
 ## Opgavebeskrivelse
 
-### The order was saved, but the event disappeared
+### En ordre bliver gemt: direkte publicering vs outbox
 
-An order service commits an order and crashes before publishing OrderPlaced. Compare direct publication with a transactional outbox and an idempotent consumer. Stop the process at the critical points and show whether an order is lost or processed twice. Keep the workflow to an order and one downstream service.
+En service gemmer en ordre, men afbryder processen, inden den når at publicere et event 'OrderPlaced'. Sammenlign publicering af events (via message queue) med en løsning baseret på en 'transactional outbox' og en idempotent forbruger.
 
 ## Runtime feature flag værdier
 
-`order-service` servicen bruger feature flag til at vælge, om events (message queue) og/eller outbox (database tranaktioner) skal benyttes. Man kan ændre ved disse feature flags med enten miljøvariablene `OUTBOX_ENABLED` og `SKIP_EVENTS` (i docker-compose) eller APIen (ved runtime). APIen kan bruges således:
+`order-service` servicen bruger feature flag til at vælge, om direkte publicering af events (RabbitMQ) og/eller outbox (database tranaktioner) skal benyttes. Man kan ændre ved disse feature flags med enten miljøvariablene `OUTBOX_ENABLED` og `SKIP_EVENTS` (i docker-compose.yml) eller APIen (ved runtime). APIen kan bruges således:
 
 ```sh
 # Hent feature flag værdier
@@ -30,10 +30,24 @@ curl -X PATCH http://localhost:9000/api/features \
   -d '{"outbox": false, "skip_events": true}'
 ```
 
-For at se rækkerne i outboxen kan følgende kommando bruges:
+## Outbox-tabellen
+
+Når flaget `outbox=true`, skriver order-service en række i `outbox` i samme transaktion som ordren. En baggrundsworker læser rækker fra outbox-tabellen og reserverer varer. For at se rækkerne i outboxen og det aktuelle lager kan følgende kommandoer bruges:
+
+```sh
+task outbox
+task stock
+```
+
+Eller direkte:
 
 ```sh
 docker compose exec postgres-order \
-  psql -U order-service-db -d order-service-db -c 'select * from outbox;'
+  psql -U order-service-db -d order-service-db \
+  -c 'select id, order_id, resolved_at from outbox order by id;'
+
+docker compose exec postgres-order \
+  psql -U order-service-db -d order-service-db \
+  -c 'select id, name, stock from products order by id;'
 ```
 
