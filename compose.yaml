@@ -8,6 +8,7 @@ services:
       OUTBOX_ENABLED: ${OUTBOX_ENABLED:-false}
       SKIP_EVENTS: ${SKIP_EVENTS:-false}
       RABBITMQ_STREAM: rabbitmq-order-stream
+      RABBITMQ_OFFSET: ${RABBITMQ_OFFSET:-next}
     depends_on:
       postgres-order:
         condition: service_healthy
