@@ -50,7 +50,9 @@ pub async fn reserve_one(pool: &PgPool) -> sqlx::Result<bool> {
         .await?;
 
         if result.rows_affected() != 1 {
-            return Err(sqlx::Error::RowNotFound);
+            return Err(sqlx::Error::Protocol(format!(
+                "insufficient stock for product {product_id}"
+            )));
         }
     }
 
