@@ -105,6 +105,7 @@ async fn main() -> color_eyre::Result<()> {
         .await?;
 
     let reservation_pool = db_pool.clone();
+    let stream_pool = db_pool.clone();
     let order_repository: Arc<dyn OrderRepository> =
         Arc::new(PgOrderRepository::new(db_pool.clone()));
     let product_repository: Arc<dyn ProductRepository> =
@@ -125,6 +126,13 @@ async fn main() -> color_eyre::Result<()> {
     });
 
     let signal = Arc::new(signal::try_connect().await?);
+
+    tokio::spawn(async move {
+        if let Err(error) = signal::consume(stream_pool).await {
+            tracing::warn!(%error, "RabbitMQ consumer stopped");
+        }
+    });
+
     let features = flags::FeatureFlags::from_env();
 
     tracing::info!(

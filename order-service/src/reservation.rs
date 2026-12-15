@@ -23,6 +23,13 @@ pub async fn reserve_one(pool: &PgPool) -> sqlx::Result<bool> {
     Ok(reserved)
 }
 
+pub async fn reserve_order(pool: &PgPool, order_id: i32) -> sqlx::Result<bool> {
+    let mut tx = pool.begin().await?;
+    let reserved = reserve_order_in_tx(&mut tx, order_id).await?;
+    tx.commit().await?;
+    Ok(reserved)
+}
+
 async fn reserve_order_in_tx(
     tx: &mut Transaction<'_, Postgres>,
     order_id: i32,

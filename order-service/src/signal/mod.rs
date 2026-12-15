@@ -12,7 +12,10 @@ use rabbitmq_stream_client::{
 };
 
 pub use event::OrderEvent;
-pub use producer::try_connect;
+pub use producer::{
+    consume,
+    try_connect,
+};
 
 pub enum MessageBroker {
     RabbitMQ { producer: Producer<NoDedup> },
