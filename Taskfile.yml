@@ -24,7 +24,12 @@ tasks:
   outbox:
     desc: Fetch rows from the outbox
     cmds:
-      - docker compose exec postgres-order psql -U order-service-db -d order-service-db -c 'select * from outbox;'
+      - docker compose exec postgres-order psql -U order-service-db -d order-service-db -c 'select id, order_id, resolved_at from outbox order by id;'
+
+  stock:
+    desc: Fetch product stock levels
+    cmds:
+      - docker compose exec postgres-order psql -U order-service-db -d order-service-db -c 'select id, name, stock from products order by id;'
 
   stream:
     desc: Follow the RabbitMQ stream of order events
