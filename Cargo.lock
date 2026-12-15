@@ -1359,6 +1359,7 @@ dependencies = [
  "async-trait",
  "axum",
  "color-eyre",
+ "futures",
  "rabbitmq-stream-client",
  "serde",
  "serde_json",
