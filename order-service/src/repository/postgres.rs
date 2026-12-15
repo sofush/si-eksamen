@@ -158,7 +158,7 @@ impl OrderRepository for PgOrderRepository {
 impl ProductRepository for PgProductRepository {
     async fn get_by_id(&self, id: i32) -> sqlx::Result<Product> {
         sqlx::query_as::<_, Product>(
-            "SELECT id, name, price FROM products WHERE id = $1",
+            "SELECT id, name, price, stock FROM products WHERE id = $1",
         )
         .bind(id)
         .fetch_one(&self.pool)
@@ -171,7 +171,7 @@ impl ProductRepository for PgProductRepository {
         limit: i32,
     ) -> sqlx::Result<Vec<Product>> {
         sqlx::query_as::<_, Product>(
-            "SELECT id, name, price FROM products WHERE id >= $1 ORDER BY id LIMIT $2",
+            "SELECT id, name, price, stock FROM products WHERE id >= $1 ORDER BY id LIMIT $2",
         )
         .bind(from_id)
         .bind(i64::from(limit))
