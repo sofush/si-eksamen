@@ -8,7 +8,10 @@ use axum::{
 };
 use color_eyre::eyre::eyre;
 use sqlx::postgres::PgPoolOptions;
-use std::sync::Arc;
+use std::{
+    sync::Arc,
+    time::Duration,
+};
 use tower_http::trace::TraceLayer;
 use tracing::info;
 use tracing_subscriber::EnvFilter;
@@ -38,6 +41,7 @@ mod entity;
 mod flags;
 mod outbox;
 mod repository;
+mod reservation;
 mod signal;
 
 #[derive(Clone)]
@@ -100,10 +104,25 @@ async fn main() -> color_eyre::Result<()> {
         .connect(&db_connection)
         .await?;
 
+    let reservation_pool = db_pool.clone();
     let order_repository: Arc<dyn OrderRepository> =
         Arc::new(PgOrderRepository::new(db_pool.clone()));
     let product_repository: Arc<dyn ProductRepository> =
         Arc::new(PgProductRepository::new(db_pool));
+
+    tokio::spawn(async move {
+        let mut ticker = tokio::time::interval(Duration::from_millis(500));
+        loop {
+            ticker.tick().await;
+            match reservation::reserve_one(&reservation_pool).await {
+                Ok(true) => tracing::info!("reserved one order from the outbox"),
+                Ok(false) => {}
+                Err(error) => {
+                    tracing::warn!(%error, "could not reserve order from the outbox");
+                }
+            }
+        }
+    });
 
     let signal = Arc::new(signal::try_connect().await?);
     let features = flags::FeatureFlags::from_env();
